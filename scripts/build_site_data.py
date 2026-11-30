@@ -205,6 +205,18 @@ def result_for_municipal(m: dict) -> str | None:
 # --------------------------------------------------------------------------
 # Tabla de posiciones
 # --------------------------------------------------------------------------
+APERTURA_ARCHIVE = Path(__file__).resolve().parent.parent / "data" / "apertura_2026_final.json"
+
+
+def load_apertura_archive(path: Path = APERTURA_ARCHIVE) -> dict | None:
+    """Tabla final del Apertura guardada a mano: ESPN cambia de torneo en enero y la pierde."""
+    try:
+        obj = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return obj if isinstance(obj, dict) and obj.get("rows") else None
+
+
 STAT_KEYS = {
     "gamesPlayed": "pj", "wins": "g", "ties": "e", "losses": "p",
     "pointsFor": "gf", "pointsAgainst": "gc", "pointDifferential": "dg",
@@ -527,9 +539,11 @@ def build(out_dir: Path, prev_dir: Path | None, now: datetime | None = None,
         sd.inject_og(index_path, site_url, text, has_img)
         sources["share"] = "ok" if has_img else "sin imagen"
 
+    apertura_final = load_apertura_archive()
     files = {
         "matches.json": {"updated": stamp, "team_id": cal.TEAM_ID, "team": cal.TEAM_NAME, "matches": matches},
         "standings.json": standings,
+        **({"apertura.json": apertura_final} if apertura_final else {}),
         "players.json": {"updated": stamp, "players": players},
         "news.json": news,
         **({"odds.json": odds} if odds else {}),

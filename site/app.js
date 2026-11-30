@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const BASE_TITLE = document.title;
   let config = {};
-  let data = { matches: null, standings: null, news: null, meta: null, players: null, roster: null };
+  let data = { matches: null, standings: null, news: null, meta: null, players: null, roster: null, apertura: null };
   let newsFeed = "municipal";
   let showAllPlayers = false;
   let playersView = "squad";
@@ -277,6 +277,7 @@
       return;
     }
     if (s.stale) box.append(el("p", { class: "stale", text: "Mostrando la última tabla guardada. ESPN no respondió en esta actualización." }));
+    if (window.MuniTablas && data.apertura && data.apertura.rows) { renderTabbedStandings(box, groups[0]); return; }
     groups.forEach((g) => {
       const head = el("tr", null,
         el("th", { scope: "col", text: "#", "aria-label": "Posición" }),
@@ -308,6 +309,65 @@
       const lg = ligaOpts();
       box.append(el("p", { class: "actions" }, waButton(window.MuniShare.tableText(g0.rows, {
         qualify: lg.qualify, tournament: (config.liguilla && config.liguilla.tournament) || "", url: siteUrl() + "#tabla" }), "Compartir la tabla por WhatsApp")));
+    }
+  }
+
+  // ---------- tablas por torneo: Apertura | Clausura | Acumulada ----------
+  let tableView = null;
+  function stdTable(rows, caption, zoneFn, extra) {
+    const head = el("tr", null,
+      el("th", { scope: "col", text: "#", "aria-label": "Posición" }),
+      el("th", { scope: "col", text: "Equipo" }),
+      el("th", { scope: "col", text: "PJ", title: "Partidos jugados" }),
+      ...["G", "E", "P", "GF", "GC"].map((h) => el("th", { scope: "col", class: "opt", text: h, title: { G: "Ganados", E: "Empatados", P: "Perdidos", GF: "Goles a favor", GC: "Goles en contra" }[h] })),
+      el("th", { scope: "col", text: "DG", title: "Diferencia de goles" }),
+      el("th", { scope: "col", text: "Pts", title: "Puntos" }));
+    const v = (x) => (x == null ? "-" : x);
+    const body = rows.map((r, i) => el("tr", { class: ((r.is_municipal ? "me" : "") + zoneFn(r, i)) || null, "aria-current": r.is_municipal ? "true" : null },
+      el("td", { text: r.pos || i + 1 }),
+      el("td", null, el("span", { class: "team" }, badge({ logo: r.logo, name: r.name }), r.name)),
+      el("td", { text: v(r.pj) }),
+      ...["g", "e", "p", "gf", "gc"].map((k) => el("td", { class: "opt", text: v(r[k]) })),
+      el("td", { text: r.dg > 0 ? `+${r.dg}` : v(r.dg) }),
+      el("td", { class: "pts", text: v(r.pts) })));
+    return el("div", { class: "tablewrap" }, el("table", { class: "std" + (extra || "") }, caption ? el("caption", { text: caption }) : null, el("thead", null, head), el("tbody", null, body)));
+  }
+  function renderTabbedStandings(box, liveGroup) {
+    const T = window.MuniTablas;
+    const sel = T.resolve(liveGroup, data.apertura);
+    const views = [["apertura", "Apertura"], ["clausura", "Clausura"], ["acumulada", "Acumulada"]];
+    if (!views.some(([k]) => k === tableView)) tableView = sel.clausuraStarted ? "clausura" : "apertura";
+    box.append(el("div", { class: "seg tabla-view", role: "tablist", "aria-label": "Torneo" },
+      ...views.map(([k, label]) => el("button", { type: "button", role: "tab", "aria-selected": k === tableView ? "true" : "false", text: label,
+        onclick: () => { tableView = k; renderStandings(); } }))));
+    const lg = ligaOpts();
+    const zone = (r) => (!r.pos ? "" : r.pos <= lg.direct ? " z-dir" : r.pos <= lg.qualify ? " z-pre" : "");
+    const legend = [];
+    let shareRows = null;
+    if (tableView === "apertura" && sel.apertura) {
+      const rows = sel.apertura.map((r, i) => ({ ...r, pos: r.pos || i + 1, is_municipal: r.is_municipal || r.team_id === (config.team_id || "7258") || r.name === "Municipal" }));
+      box.append(stdTable(rows, (data.apertura && data.apertura.final) ? "Torneo Apertura 2026 · tabla final" : "Torneo Apertura", zone));
+      legend.push(["dir", "1.º y 2.º: directo a semifinales"], ["pre", "3.º al 6.º: ronda previa"]);
+      shareRows = rows;
+    } else if (tableView === "clausura") {
+      if (sel.clausura) {
+        const rows = sel.clausura;
+        box.append(stdTable(rows, "Torneo Clausura 2027", zone));
+        legend.push(["dir", "1.º y 2.º: directo a semifinales"], ["pre", "3.º al 6.º: ronda previa"]);
+        shareRows = rows;
+      } else {
+        box.append(el("p", { class: "empty", text: "El Clausura empieza en enero. Cuando se juegue la primera jornada, su tabla aparece aquí sola." }));
+      }
+    } else if (tableView === "acumulada" && sel.acumulada) {
+      const n = T.RELEGATED;
+      box.append(stdTable(sel.acumulada, sel.clausuraStarted ? "Acumulada 2026-27 · Apertura + Clausura" : "Acumulada · por ahora solo cuenta el Apertura", (r) => (r.relegation ? " z-down" : ""), " acum"));
+      legend.push(["down", `Los ${n} últimos descienden`]);
+      box.append(el("p", { class: "meta", text: "Suma los puntos de los dos torneos de la temporada. Desempate usado aquí: diferencia de goles y luego goles a favor (criterio por confirmar con el reglamento oficial)." }));
+    }
+    if (legend.length) box.append(el("p", { class: "legend" }, ...legend.map(([c, t]) => el("span", { class: `lg ${c}`, text: t }))));
+    if (window.MuniShare && shareRows && shareRows.length) {
+      box.append(el("p", { class: "actions" }, waButton(window.MuniShare.tableText(shareRows, {
+        qualify: lg.qualify, tournament: tableView === "clausura" ? "Torneo Clausura" : ((config.liguilla && config.liguilla.tournament) || ""), url: siteUrl() + "#tabla" }), "Compartir la tabla por WhatsApp")));
     }
   }
 
@@ -1247,7 +1307,7 @@
   }
   let loaded = false;
   async function load() {
-    const names = ["matches", "standings", "news", "meta", "players", "odds", "history", "roster"];
+    const names = ["matches", "standings", "news", "meta", "players", "odds", "history", "roster", "apertura"];
     const res = await Promise.allSettled(names.map(getJson));
     names.forEach((n, i) => { if (res[i].status === "fulfilled") data[n] = res[i].value; });
     if (res[0].status === "rejected" && !data.matches) {

@@ -312,6 +312,9 @@ table.std { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
 .std tr.z-dir td:first-child { box-shadow: inset 4px 0 0 var(--led); }
 .std tr.z-pre td:first-child { box-shadow: inset 4px 0 0 #8a8f98; }
 .std tr.me.z-dir td:first-child, .std tr.me.z-pre td:first-child { box-shadow: inset 4px 0 0 #fff; }
+.std tr.z-down td:first-child { box-shadow: inset 4px 0 0 #c0392b; }
+.std tr.me.z-down td:first-child { box-shadow: inset 4px 0 0 #fff; }
+.legend .lg.down::before { background: #c0392b; }
 .legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .6rem 0 0; font-size: .8rem; }
 .legend .lg::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; border-radius: 2px; vertical-align: -1px; background: #8a8f98; }
 .legend .lg.dir::before { background: var(--led); }
