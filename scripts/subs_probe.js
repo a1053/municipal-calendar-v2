@@ -1,9 +1,8 @@
 const base = process.argv[2];
 (async () => {
-  const r = await fetch(`${base}/data/matches.json`); console.log("cache-control", r.headers.get("cache-control"), "last-modified", r.headers.get("last-modified"));
-  const j = await r.json(); console.log("generado", j.updated || j.generated || Object.keys(j).join());
-  for (const m of j.matches.filter((x) => x.start >= "2026-11-10")) {
-    let has = "no"; try { const d = await fetch(`${base}/data/match/${m.id}.json`); has = d.ok ? "sí" : d.status; } catch (e) { has = "err"; }
-    console.log(m.start, m.home.name, m.home.score, "-", m.away.score, m.away.name, "state", m.state, "detail", m.detail, "json", has, "id", m.id);
-  }
+  const s = await (await fetch(`${base}/data/standings.json`)).json();
+  console.log("stale", s.stale, "grupos", s.groups.length);
+  s.groups[0].rows.slice(0, 10).forEach((r) => console.log(r.pos, r.name, "pj", r.pj, "pts", r.pts, "dg", r.dg));
+  const o = await (await fetch(`${base}/data/odds.json`)).json().catch(() => null);
+  console.log("odds", o ? Object.keys(o).join(",") : "no");
 })();
