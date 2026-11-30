@@ -170,7 +170,7 @@ class BuildTests(unittest.TestCase):
             raise RuntimeError("sin red")
         code, files = self.run_build(fetch, get_json)
         self.assertEqual(code, 0)
-        self.assertEqual(set(files), {"matches.json", "standings.json", "players.json", "news.json", "meta.json"})
+        self.assertEqual(set(files), {"matches.json", "standings.json", "apertura.json", "players.json", "news.json", "meta.json"})
         self.assertIn('"standings": "error"', files["meta.json"])
         self.assertIn('"result": "G"', files["matches.json"])
 
@@ -217,6 +217,17 @@ class BuildTests(unittest.TestCase):
         ev["competitions"][0]["geoBroadcasts"] = [{"type": {"shortName": "TV"}, "media": {"shortName": "Claro Sports"}}, "raro"]
         self.assertEqual(b.events_from_api({"events": [ev]}, "L")["1"]["broadcasts"], ["Tigo Sports", "ESPN+", "Claro Sports"])
         self.assertEqual(b.events_from_api({"events": [comp(0, 0)]}, "L")["1"]["broadcasts"], [])
+
+
+class AperturaArchiveTest(unittest.TestCase):
+    def test_archive_in_repo_is_complete(self):
+        obj = b.load_apertura_archive()
+        self.assertEqual(len(obj["rows"]), 12)
+        self.assertEqual(sum(r["pj"] for r in obj["rows"]), 12 * 22)
+        self.assertTrue(all(r["pts"] == r["g"] * 3 + r["e"] for r in obj["rows"]))
+
+    def test_missing_file(self):
+        self.assertIsNone(b.load_apertura_archive(Path("/nonexistent.json")))
 
 
 if __name__ == "__main__":

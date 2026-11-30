@@ -127,6 +127,8 @@ python scripts/update_calendar.py --from-file tests/fixtures/calendar.html
 
 ## Liguilla "si terminara hoy"
 
+La sección **Tabla** tiene pestañas **Apertura | Clausura | Acumulada**. La tabla final del Apertura está guardada en `data/apertura_2026_final.json` (ESPN la reemplaza al empezar el Clausura) y se publica como `apertura.json`. La Clausura aparece sola cuando ESPN cambie de torneo y haya partidos jugados. La Acumulada suma Apertura + Clausura (`site/tablas.js`, pruebas en `tests/tablas.test.js`); los dos últimos descienden. Desempate usado: puntos, diferencia de goles, goles a favor (por confirmar con el reglamento).
+
 La sección **Liguilla** arma la llave del Apertura con la tabla actual: 1.º y 2.º pasan directo a semifinales, 3.º vs 6.º y 4.º vs 5.º juegan ronda previa, y el 1.º enfrenta al peor ubicado de los ganadores. El mejor ubicado cierra siempre la vuelta en casa. Se puede tocar un equipo para avanzarlo en la llave. La fase regular termina cuando todos juegan 22 partidos (`liguilla` en `site/config.json`). La lógica está en `site/liguilla.js` con pruebas en `tests/liguilla.test.js`. Supuestos: series a ida y vuelta y orden de la tabla tal como lo entrega ESPN.
 
 ### Probabilidades de clasificar

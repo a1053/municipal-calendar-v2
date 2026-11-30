@@ -1,0 +1,31 @@
+const assert = require("assert");
+const T = require("../site/tablas.js");
+const mk = (id, name, pj, pts, gf, gc, m) => ({ team_id: id, name, pj, g: 0, e: 0, p: 0, gf, gc, dg: gf - gc, pts, is_municipal: !!m });
+const ap = [mk("1", "A", 22, 40, 30, 10), mk("2", "Muni", 22, 38, 25, 15, true), mk("3", "C", 22, 10, 10, 30)];
+const cl = [mk("1", "A", 2, 1, 1, 3), mk("2", "Muni", 2, 6, 4, 0, true), mk("3", "C", 2, 3, 3, 3)];
+assert.strictEqual(T.kind("Torneo Clausura"), "clausura");
+assert.strictEqual(T.kind("Torneo Apertura"), "apertura");
+assert.strictEqual(T.kind(""), null);
+let r = T.consolidate(ap, cl, 1);
+assert.deepStrictEqual(r.map((x) => x.name), ["Muni", "A", "C"]);
+assert.strictEqual(r[0].pts, 44); assert.strictEqual(r[0].pj, 24); assert.strictEqual(r[0].dg, 14);
+assert.ok(r[0].is_municipal);
+assert.deepStrictEqual(r.map((x) => x.relegation), [false, false, true]);
+// desempate: puntos iguales -> DG
+r = T.consolidate([mk("1", "A", 1, 5, 3, 3), mk("2", "B", 1, 5, 4, 1)], []);
+assert.strictEqual(r[0].name, "B");
+// resolve: ESPN todavía muestra el Apertura
+let s = T.resolve({ name: "Torneo Apertura", rows: ap }, { rows: ap });
+assert.ok(s.apertura && !s.clausura && !s.clausuraStarted && s.acumulada.length === 3);
+// Clausura sin partidos jugados no cuenta
+s = T.resolve({ name: "Torneo Clausura", rows: ap.map((x) => ({ ...x, pj: 0, pts: 0 })) }, { rows: ap });
+assert.ok(!s.clausura && s.acumulada[0].pts === 40);
+// Clausura con partidos
+s = T.resolve({ name: "Torneo Clausura", rows: cl }, { rows: ap });
+assert.ok(s.clausura && s.acumulada[0].name === "Muni");
+// sin archivo, Apertura en vivo
+s = T.resolve({ name: "Torneo Apertura", rows: ap }, null);
+assert.strictEqual(s.apertura, ap);
+s = T.resolve(null, null);
+assert.ok(!s.apertura && !s.acumulada);
+console.log("tablas.test.js: OK");
