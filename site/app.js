@@ -415,7 +415,9 @@
         el("span", { class: "leg-n", text: l.n === 2 ? "Vuelta" : "Ida" }),
         el("span", { class: "leg-t", text: `${nm(l.home)} vs ${nm(l.away)}` }),
         el("strong", { class: "leg-s", text: live ? `${score} · en juego` : score }),
-        el("span", { class: "leg-d", text: done || live ? "" : when(l.date) }));
+        el("span", { class: "leg-d", text: done ? "" : `${live ? "" : when(l.date)}` }),
+        l.p ? el("span", { class: "leg-p", title: "Probabilidad de que gane el local, empaten o gane el visitante en este partido" },
+          el("span", { text: `Local ${pct(l.p[0])}` }), el("span", { text: `Empate ${pct(l.p[1])}` }), el("span", { text: `Visita ${pct(l.p[2])}` })) : null);
     };
     const side = (id, goals, p, win) => el("div", { class: `ser-side${T[id] && T[id].is_municipal ? " me" : ""}${win ? " win" : ""}` },
       badge({ logo: T[id] && T[id].logo, name: nm(id) }),

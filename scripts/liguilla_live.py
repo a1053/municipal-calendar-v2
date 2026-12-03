@@ -15,6 +15,7 @@ ventaja de local, goles Poisson). Los partidos jugados cuentan tal cual; uno en 
 from __future__ import annotations
 
 import hashlib
+import math
 import random
 import re
 from datetime import datetime, timezone
@@ -140,6 +141,34 @@ class Model:
         return self.better(a, b), ga, gb
 
 
+def leg_probs(m: Model, leg: dict) -> list[float] | None:
+    """[gana local, empate, gana visita] en % de un partido que falta (o en juego, con lo que ya se anotó)."""
+    if leg["state"] == "post":
+        return None
+    lh, lv = m.lam(leg["home"], leg["away"])
+    if leg["state"] == "in":
+        left = max(0.0, 1 - (leg["minute"] if leg["minute"] is not None else 45) / 90)
+        lh, lv = lh * left, lv * left
+        base = leg["hg"] - leg["ag"]
+    else:
+        base = 0
+    pois = lambda lam, k: math.exp(-lam) * lam ** k / math.factorial(k)  # noqa: E731
+    ph = [pois(lh, k) for k in range(15)]
+    pv = [pois(lv, k) for k in range(15)]
+    w = d = a = 0.0
+    for i, x in enumerate(ph):
+        for j, y in enumerate(pv):
+            diff = base + i - j
+            if diff > 0:
+                w += x * y
+            elif diff == 0:
+                d += x * y
+            else:
+                a += x * y
+    tot = w + d + a
+    return [round(100 * w / tot, 1), round(100 * d / tot, 1), round(100 * a / tot, 1)]
+
+
 def _known(series: list[dict], stage: str) -> dict:
     return {frozenset(s["ids"]): s["legs"] for s in series if s["stage"] == stage}
 
@@ -249,6 +278,10 @@ def build(rows: list[dict], scoreboard: dict | None, results: list[dict], tourna
         teams[t] = {"team_id": t, "name": r["name"], "logo": r.get("logo"), "seed": r["pos"], "pts": r.get("pts"), "pj": r.get("pj"),
                     "g": r.get("g"), "e": r.get("e"), "p": r.get("p"), "gf": r.get("gf"), "gc": r.get("gc"),
                     "is_municipal": bool(r.get("is_municipal")), **stats.get(t, {}), **sim["teams"].get(t, {})}
+    pm = Model(rows, seed)
+    for s in series:
+        for l in s["legs"]:
+            l["p"] = leg_probs(pm, l)
     out_series = []
     for s in sorted(series, key=lambda s: (STAGES.index(s["stage"]), min(info.get(i, {}).get("pos", 99) for i in s["ids"]))):
         a, b = sorted(s["ids"], key=lambda i: info.get(i, {}).get("pos", 99))

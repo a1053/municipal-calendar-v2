@@ -66,6 +66,17 @@ class LiguillaLiveTest(unittest.TestCase):
                 {"n": 2, "home": "3", "away": "6", "hg": 0, "ag": 0, "state": "post", "minute": None}]
         self.assertEqual(m.play("3", "6", legs)[0], "3")
 
+    def test_leg_probs(self):
+        out = L.build(rows(), SB, [], "apertura", "x", "x", sims=500)
+        s = next(x for x in out["series"] if x["a"] == "4")
+        self.assertIsNone(s["legs"][0]["p"])          # la ida ya se jugó
+        p = s["legs"][1]["p"]
+        self.assertAlmostEqual(sum(p), 100, delta=0.2)
+        self.assertGreater(p[0], p[2])                # el mejor ubicado cierra de local
+        m = L.Model(rows(), 1)
+        live = {"home": "1", "away": "12", "hg": 2, "ag": 0, "state": "in", "minute": 85}
+        self.assertGreater(L.leg_probs(m, live)[0], 95)
+
     def test_none_without_series(self):
         self.assertIsNone(L.build(rows(), {"events": []}, [], "apertura", "x", "x"))
 
