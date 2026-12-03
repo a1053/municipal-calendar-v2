@@ -2,12 +2,16 @@
  * Funciones puras (sin DOM) probadas con Node: tests/tablas.test.js
  *
  * Reglamento (AGN, Fútbol Centroamérica): la acumulada suma los puntos de ambos torneos y los dos
- * equipos con menos puntos acumulados descienden. Los criterios de desempate no están confirmados:
- * aquí se usa puntos, diferencia de goles y goles a favor (DESEMPATE_CONFIRMADO = false).
+ * equipos con menos puntos acumulados descienden. Desempate (dato de Jorge), en este orden:
+ *  1) puntos en los enfrentamientos directos entre los empatados, 2) diferencia de goles,
+ *  3) goles a favor, 4) goles de visitante.
+ * Los criterios 1 y 4 necesitan los resultados de todos los partidos de la liga, que el sitio no
+ * tiene (solo los de Municipal). Se aplican 2 y 3 y las filas empatadas en puntos quedan con
+ * `tied: true` para avisar que el orden entre ellas puede cambiar (DESEMPATE_COMPLETO = false).
  */
 (function (root) {
   "use strict";
-  const DESEMPATE_CONFIRMADO = false;
+  const DESEMPATE_COMPLETO = false;
   const RELEGATED = 2;
   const KEYS = ["pj", "g", "e", "p", "gf", "gc", "pts"];
 
@@ -31,7 +35,10 @@
     add(apertura); add(clausura);
     const rows = [...map.values()].map((r) => ({ ...r, dg: r.gf - r.gc }));
     rows.sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf || a.name.localeCompare(b.name));
-    rows.forEach((r, i) => { r.pos = i + 1; r.relegation = i >= rows.length - n; });
+    rows.forEach((r, i) => {
+      r.pos = i + 1; r.relegation = i >= rows.length - n;
+      r.tied = (i > 0 && rows[i - 1].pts === r.pts) || (i < rows.length - 1 && rows[i + 1].pts === r.pts);
+    });
     return rows;
   }
 
@@ -46,7 +53,7 @@
     return { apertura, clausura, acumulada: apertura || clausura ? consolidate(apertura, clausura) : null, clausuraStarted: !!clausura };
   }
 
-  const api = { DESEMPATE_CONFIRMADO, RELEGATED, kind, consolidate, resolve };
+  const api = { DESEMPATE_COMPLETO, RELEGATED, kind, consolidate, resolve };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MuniTablas = api;
 })(typeof window !== "undefined" ? window : globalThis);

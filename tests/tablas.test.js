@@ -14,6 +14,8 @@ assert.deepStrictEqual(r.map((x) => x.relegation), [false, false, true]);
 // desempate: puntos iguales -> DG
 r = T.consolidate([mk("1", "A", 1, 5, 3, 3), mk("2", "B", 1, 5, 4, 1)], []);
 assert.strictEqual(r[0].name, "B");
+assert.ok(r[0].tied && r[1].tied);
+assert.ok(!T.consolidate(ap, cl, 1)[0].tied);
 // resolve: ESPN todavía muestra el Apertura
 let s = T.resolve({ name: "Torneo Apertura", rows: ap }, { rows: ap });
 assert.ok(s.apertura && !s.clausura && !s.clausuraStarted && s.acumulada.length === 3);
