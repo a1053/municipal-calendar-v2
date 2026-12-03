@@ -691,3 +691,5 @@ table.std { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
 .std.odds-tab th:first-child, .std.odds-tab td:first-child { text-align: left; width: auto; padding-left: 6px; }
 .leg-p { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .leg-p span:first-child { text-align: left; } .leg-p span:last-child { text-align: right; }
+.mu-legs { grid-column: 1 / -1; font-size: .85rem; }
+.mu-legs summary { cursor: pointer; color: var(--muted); }

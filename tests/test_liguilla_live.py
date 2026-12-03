@@ -77,6 +77,34 @@ class LiguillaLiveTest(unittest.TestCase):
         live = {"home": "1", "away": "12", "hg": 2, "ag": 0, "state": "in", "minute": 85}
         self.assertGreater(L.leg_probs(m, live)[0], 95)
 
+    def test_liguilla_form_counts(self):
+        series = L.series_from_scoreboard(SB, "apertura")
+        adj = {r["team_id"]: r for r in L.with_liguilla_form(rows(), series)}
+        base = {r["team_id"]: r for r in rows()}
+        self.assertEqual(adj["5"]["gf"], base["5"]["gf"] + 2)     # Guastatoya ganó la ida 1-0
+        self.assertEqual(adj["4"]["gc"], base["4"]["gc"] + 2)
+        self.assertEqual(adj["3"]["pj"], base["3"]["pj"])         # Mixco aún no jugó
+
+    def test_ratings_use_venue_and_recency(self):
+        ms = []
+        for i in range(60):   # A anota mucho de local; B poco; el resto es parejo
+            ms.append({"date": f"2026-08-{i % 28 + 1:02d}", "id": str(i), "home": "A" if i % 2 else "C", "away": "B" if i % 2 else "A",
+                       "hg": 3 if i % 2 else 1, "ag": 1, "w": 1})
+        r = L.ratings(ms)
+        self.assertGreater(r["att_h"]["A"], r["att_a"]["A"])
+        self.assertIsNone(L.ratings(ms[:5]))
+
+    def test_vuelta_depends_on_ida(self):
+        m = L.Model(rows(), 1)
+        first = lambda hg, ag: {"n": 1, "home": "6", "away": "3", "hg": hg, "ag": ag, "state": "post", "minute": None}  # noqa: E731
+        vuelta = {"n": 2, "home": "3", "away": "6", "state": "pre", "hg": 0, "ag": 0, "minute": None}
+        behind = L.leg_probs(m, vuelta, first(2, 0))   # el local (3) perdió la ida 0-2
+        ahead = L.leg_probs(m, vuelta, first(0, 2))    # el local ganó la ida 2-0
+        free = L.leg_probs(m, vuelta, {**first(0, 0), "state": "pre"})
+        self.assertGreater(behind[0], ahead[0])         # el que va abajo ataca más
+        self.assertGreater(behind[0], free[0] - 0.01 * 0)  # y mejora respecto del promedio
+        self.assertAlmostEqual(sum(free), 100, delta=0.3)
+
     def test_none_without_series(self):
         self.assertIsNone(L.build(rows(), {"events": []}, [], "apertura", "x", "x"))
 
