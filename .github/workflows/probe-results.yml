@@ -15,8 +15,15 @@ jobs:
           import json, urllib.request, sys
           sys.path.insert(0, "scripts")
           import league_results as lr
-          url = "https://site.api.espn.com/apis/site/v2/sports/soccer/gua.1/scoreboard?dates=20260701-20261130&limit=400"
-          obj = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60))
+          ev = {}
+          for rng in ("20260701-20260731","20260801-20260831","20260901-20260930","20261001-20261031","20261101-20261130"):
+              url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/gua.1/scoreboard?dates={rng}"
+              try:
+                  o = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60))
+              except Exception as e:
+                  print("ERR", rng, e); continue
+              for e in o.get("events", []): ev[e["id"]] = e
+          obj = {"events": list(ev.values())}
           ms = lr.regular_only(lr.results_from_scoreboard(obj))
           print("N", len(ms), "events", len(obj.get("events", [])))
           print("RESULTS:" + json.dumps({"tournament": "Torneo Apertura 2026", "archived": "2026-12-03", "matches": ms}, separators=(",", ":")))
