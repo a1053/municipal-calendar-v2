@@ -26,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import league_results
+import liguilla_live
 import manual_lineups
 import news_sources
 import onefootball as of_source  # noqa: E402
@@ -225,6 +226,25 @@ def build_league_results(now: datetime, prev_dir=None) -> dict:
             old = _previous(prev_dir, "results.json") or {}
             clausura = [{k: v for k, v in m.items() if k != "t"} for m in old.get("matches", []) if m.get("t") == "clausura"]
     return league_results.build(league_results.load_archive(), clausura)
+
+
+def build_liguilla(standings: dict, league: dict, now: datetime, stamp: str, prev_dir=None) -> dict | None:
+    """Series de la fase final (ESPN) y probabilidades. Si ESPN falla se conserva lo último publicado."""
+    group = ((standings.get("groups") or [{}])[0]) if standings else {}
+    rows = group.get("rows") or []
+    if len(rows) < 6:
+        return None
+    name = group.get("name") or ""
+    tournament = "clausura" if "clausura" in name.lower() else "apertura"
+    try:
+        board = _get_json(SCOREBOARD_URL.split("?")[0].format(slug=LEAGUE_SLUG) + f"?dates={now.year}&limit=500") or {}
+        out = liguilla_live.build(rows, board, league.get("matches") or [], tournament,
+                                  f"{tournament.capitalize()} {now.year}", stamp)
+    except Exception as exc:  # noqa: BLE001
+        print(f"Aviso: liguilla no disponible ({type(exc).__name__}: {exc})")
+        old = _previous(prev_dir, "liguilla.json")
+        return {**old, "stale": True} if old else None
+    return out
 
 
 def load_apertura_archive(path: Path = APERTURA_ARCHIVE) -> dict | None:
@@ -560,11 +580,13 @@ def build(out_dir: Path, prev_dir: Path | None, now: datetime | None = None,
 
     apertura_final = load_apertura_archive()
     league = build_league_results(now, prev_dir)
+    liguilla = build_liguilla(standings, league, now, stamp, prev_dir)
     files = {
         "matches.json": {"updated": stamp, "team_id": cal.TEAM_ID, "team": cal.TEAM_NAME, "matches": matches},
         "standings.json": standings,
         **({"apertura.json": apertura_final} if apertura_final else {}),
         **({"results.json": league} if league["matches"] else {}),
+        **({"liguilla.json": liguilla} if liguilla else {}),
         "players.json": {"updated": stamp, "players": players},
         "news.json": news,
         **({"odds.json": odds} if odds else {}),

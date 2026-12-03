@@ -1,0 +1,74 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import liguilla_live as L  # noqa: E402
+
+
+def ev(i, slug, date, home, away, hs, as_, state, leg):
+    side = lambda ha, t, sc: {"homeAway": ha, "score": str(sc), "team": {"id": t, "displayName": "T" + t, "logo": ""}}  # noqa: E731
+    return {"id": i, "date": date, "season": {"slug": slug}, "competitions": [{
+        "status": {"displayClock": "90'", "type": {"state": state}}, "leg": {"value": leg},
+        "competitors": [side("home", home, hs), side("away", away, as_)]}]}
+
+
+def rows():
+    return [{"team_id": str(i), "name": "T" + str(i), "pos": i, "pj": 22, "pts": 50 - 3 * i, "gf": 30 - i, "gc": 15 + i,
+             "g": 10, "e": 5, "p": 7, "dg": 0, "is_municipal": i == 2} for i in range(1, 13)]
+
+
+SB = {"events": [
+    ev("1", "apertura---semifinal-qualifiers", "2026-12-03T02:00Z", "5", "4", 1, 0, "post", 1),
+    ev("2", "apertura---semifinal-qualifiers", "2026-12-05T21:00Z", "4", "5", 0, 0, "pre", 2),
+    ev("3", "apertura---semifinal-qualifiers", "2026-12-03T21:00Z", "6", "3", 0, 0, "pre", 1),
+    ev("4", "apertura---semifinal-qualifiers", "2026-12-06T17:00Z", "3", "6", 0, 0, "pre", 2),
+    ev("9", "clausura---finals", "2026-05-01T00:00Z", "1", "2", 1, 0, "post", 1),
+]}
+
+
+class LiguillaLiveTest(unittest.TestCase):
+    def test_stage_of(self):
+        self.assertEqual(L.stage_of("apertura---semifinal-qualifiers"), "previa")
+        self.assertEqual(L.stage_of("apertura---semifinals"), "semis")
+        self.assertEqual(L.stage_of("apertura---finals"), "final")
+        self.assertIsNone(L.stage_of("clausura---quarterfinals"))
+        self.assertIsNone(L.stage_of("torneo-apertura"))
+
+    def test_series_only_current_tournament(self):
+        s = L.series_from_scoreboard(SB, "apertura")
+        self.assertEqual(len(s), 2)
+        self.assertEqual({tuple(x["ids"]) for x in s}, {("4", "5"), ("3", "6")})
+        self.assertEqual([l["n"] for l in s[0]["legs"]], [1, 2])
+
+    def test_probabilities_are_consistent(self):
+        out = L.build(rows(), SB, [], "apertura", "Apertura 2026", "x", sims=4000)
+        t = out["teams"]
+        self.assertAlmostEqual(sum(v["p_champion"] for v in t.values()), 100, delta=0.5)
+        self.assertAlmostEqual(sum(v["p_final"] for v in t.values()), 200, delta=0.5)
+        self.assertAlmostEqual(sum(v["p_semis"] for v in t.values()), 400, delta=0.5)
+        self.assertEqual(t["1"]["p_semis"], 100.0)
+        self.assertAlmostEqual(t["3"]["p_previa"] + t["6"]["p_previa"], 100, delta=0.2)
+        a = next(s for s in out["series"] if s["a"] == "4")
+        self.assertEqual(a["agg"], [0, 1])      # 5.º ganó la ida 1-0
+        self.assertEqual(a["played"], 1)
+
+    def test_played_leg_moves_odds(self):
+        base = L.build(rows(), {"events": [e for e in SB["events"] if e["id"] in ("2", "3", "4", "1")]}, [], "apertura", "x", "x", sims=6000)
+        lost = {"events": [dict(e) for e in SB["events"]]}
+        lost["events"][0] = ev("1", "apertura---semifinal-qualifiers", "2026-12-03T02:00Z", "5", "4", 3, 0, "post", 1)
+        out = L.build(rows(), lost, [], "apertura", "x", "x", sims=6000)
+        self.assertGreater(out["teams"]["5"]["p_previa"], base["teams"]["5"]["p_previa"])
+
+    def test_tiebreak_goes_to_better_seed(self):
+        m = L.Model(rows(), 1)
+        legs = [{"n": 1, "home": "6", "away": "3", "hg": 1, "ag": 1, "state": "post", "minute": None},
+                {"n": 2, "home": "3", "away": "6", "hg": 0, "ag": 0, "state": "post", "minute": None}]
+        self.assertEqual(m.play("3", "6", legs)[0], "3")
+
+    def test_none_without_series(self):
+        self.assertIsNone(L.build(rows(), {"events": []}, [], "apertura", "x", "x"))
+
+
+if __name__ == "__main__":
+    unittest.main()
