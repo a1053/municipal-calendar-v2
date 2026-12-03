@@ -1,0 +1,23 @@
+name: probe-results
+on:
+  push:
+    branches: [probe-results]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python - <<'PY'
+          import json, urllib.request, sys
+          sys.path.insert(0, "scripts")
+          import league_results as lr
+          url = "https://site.api.espn.com/apis/site/v2/sports/soccer/gua.1/scoreboard?dates=20260701-20261130&limit=400"
+          obj = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60))
+          ms = lr.regular_only(lr.results_from_scoreboard(obj))
+          print("N", len(ms), "events", len(obj.get("events", [])))
+          print("RESULTS:" + json.dumps({"tournament": "Torneo Apertura 2026", "archived": "2026-12-03", "matches": ms}, separators=(",", ":")))
+          PY
