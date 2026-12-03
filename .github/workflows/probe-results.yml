@@ -18,6 +18,7 @@ jobs:
           url = "https://site.api.espn.com/apis/site/v2/sports/soccer/gua.1/scoreboard?dates=2026&limit=500"
           obj = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60))
           obj["events"] = [e for e in obj["events"] if e["date"][:10] >= "2026-11-29"]
-          for e in obj["events"]:
-              c = e["competitions"][0]
-              print("EV", e["date"], e.get("name"), "|", [ (x["homeAway"], x["team"]["id"], x.get("score")) for x in c["competitors"]], c["status"]["type"].get("state"), "|", json.dumps({k: e.get(k) for k in ("season","notes","series")}, ensure_ascii=False)[:300], "|", json.dumps({k: c.get(k) for k in ("notes","series","type","leg","description","round")}, ensure_ascii=False)[:300])
+          print("RAWEV:" + json.dumps(obj["events"], ensure_ascii=False, separators=(",", ":")))
+          import collections
+          o2 = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60))
+          print("SLUGS:" + json.dumps(collections.Counter(e.get("season", {}).get("slug") for e in o2["events"])))
