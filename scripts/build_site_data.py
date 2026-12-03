@@ -25,6 +25,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import league_results
 import manual_lineups
 import news_sources
 import onefootball as of_source  # noqa: E402
@@ -206,6 +207,24 @@ def result_for_municipal(m: dict) -> str | None:
 # Tabla de posiciones
 # --------------------------------------------------------------------------
 APERTURA_ARCHIVE = Path(__file__).resolve().parent.parent / "data" / "apertura_2026_final.json"
+
+
+CLAUSURA_FROM = "2027-01-01"
+
+
+def build_league_results(now: datetime, prev_dir=None) -> dict:
+    """Resultados de toda la liga (desempates de la acumulada): Apertura guardado + Clausura desde ESPN."""
+    clausura: list[dict] = []
+    if now.strftime("%Y-%m-%d") >= CLAUSURA_FROM:
+        try:
+            obj = _get_json(SCOREBOARD_URL.split("?")[0].format(slug=LEAGUE_SLUG) + f"?dates={CLAUSURA_FROM[:4]}&limit=500") or {}
+            obj["events"] = [e for e in obj.get("events", []) if (e.get("date") or "")[:10] >= CLAUSURA_FROM]
+            clausura = league_results.regular_only(league_results.results_from_scoreboard(obj))
+        except Exception as exc:  # noqa: BLE001
+            print(f"Aviso: resultados del Clausura no disponibles ({type(exc).__name__}: {exc})")
+            old = _previous(prev_dir, "results.json") or {}
+            clausura = [{k: v for k, v in m.items() if k != "t"} for m in old.get("matches", []) if m.get("t") == "clausura"]
+    return league_results.build(league_results.load_archive(), clausura)
 
 
 def load_apertura_archive(path: Path = APERTURA_ARCHIVE) -> dict | None:
@@ -540,10 +559,12 @@ def build(out_dir: Path, prev_dir: Path | None, now: datetime | None = None,
         sources["share"] = "ok" if has_img else "sin imagen"
 
     apertura_final = load_apertura_archive()
+    league = build_league_results(now, prev_dir)
     files = {
         "matches.json": {"updated": stamp, "team_id": cal.TEAM_ID, "team": cal.TEAM_NAME, "matches": matches},
         "standings.json": standings,
         **({"apertura.json": apertura_final} if apertura_final else {}),
+        **({"results.json": league} if league["matches"] else {}),
         "players.json": {"updated": stamp, "players": players},
         "news.json": news,
         **({"odds.json": odds} if odds else {}),
