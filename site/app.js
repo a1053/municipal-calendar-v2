@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const BASE_TITLE = document.title;
   let config = {};
-  let data = { matches: null, standings: null, news: null, meta: null, players: null, roster: null, apertura: null };
+  let data = { matches: null, standings: null, news: null, meta: null, players: null, roster: null, apertura: null, results: null };
   let newsFeed = "municipal";
   let showAllPlayers = false;
   let playersView = "squad";
@@ -334,7 +334,7 @@
   }
   function renderTabbedStandings(box, liveGroup) {
     const T = window.MuniTablas;
-    const sel = T.resolve(liveGroup, data.apertura);
+    const sel = T.resolve(liveGroup, data.apertura, data.results && data.results.matches);
     const views = [["apertura", "Apertura"], ["clausura", "Clausura"], ["acumulada", "Acumulada"]];
     if (!views.some(([k]) => k === tableView)) tableView = sel.clausuraStarted ? "clausura" : "apertura";
     box.append(el("div", { class: "seg tabla-view", role: "tablist", "aria-label": "Torneo" },
@@ -362,7 +362,7 @@
       const n = T.RELEGATED;
       box.append(stdTable(sel.acumulada, sel.clausuraStarted ? "Acumulada 2026-27 · Apertura + Clausura" : "Acumulada · por ahora solo cuenta el Apertura", (r) => (r.relegation ? " z-down" : ""), " acum"));
       legend.push(["down", `Los ${n} últimos descienden`]);
-      box.append(el("p", { class: "meta", text: "Suma los puntos de los dos torneos de la temporada. Desempate usado aquí: diferencia de goles y luego goles a favor (criterio por confirmar con el reglamento oficial)." }));
+      box.append(el("p", { class: "meta", text: "Suma los puntos de los dos torneos de la temporada. Desempate: enfrentamientos directos, diferencia de goles, goles a favor y goles de visitante." + (sel.fullTiebreak ? "" : " Aún no hay resultados de toda la liga: se usan solo diferencia y goles a favor, y el orden entre empatados puede cambiar.") }));
     }
     if (legend.length) box.append(el("p", { class: "legend" }, ...legend.map(([c, t]) => el("span", { class: `lg ${c}`, text: t }))));
     if (window.MuniShare && shareRows && shareRows.length) {
@@ -1307,7 +1307,7 @@
   }
   let loaded = false;
   async function load() {
-    const names = ["matches", "standings", "news", "meta", "players", "odds", "history", "roster", "apertura"];
+    const names = ["matches", "standings", "news", "meta", "players", "odds", "history", "roster", "apertura", "results"];
     const res = await Promise.allSettled(names.map(getJson));
     names.forEach((n, i) => { if (res[i].status === "fulfilled") data[n] = res[i].value; });
     if (res[0].status === "rejected" && !data.matches) {

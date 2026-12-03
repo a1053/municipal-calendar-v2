@@ -28,4 +28,16 @@ s = T.resolve({ name: "Torneo Apertura", rows: ap }, null);
 assert.strictEqual(s.apertura, ap);
 s = T.resolve(null, null);
 assert.ok(!s.apertura && !s.acumulada);
+// desempate completo: A y B empatados; B le ganó a A (enfrentamiento directo) aunque A tiene mejor DG
+const tA = { ...mk("1", "A", 2, 4, 9, 1), dg: 8 }, tB = mk("2", "B", 2, 4, 3, 2);
+let fr = T.consolidate([tA, tB], [], 0, [{ home: "2", away: "1", hg: 1, ag: 0 }, { home: "1", away: "2", hg: 1, ag: 1 }]);
+assert.deepStrictEqual(fr.map((x) => x.name), ["B", "A"]);
+assert.ok(!fr[0].tied);
+// sin resultados: DG decide y se marca tied
+fr = T.consolidate([tA, tB], [], 0);
+assert.deepStrictEqual(fr.map((x) => x.name), ["A", "B"]); assert.ok(fr[0].tied);
+// empate en h2h, DG y GF: gana quien anotó más de visitante
+const x1 = mk("1", "X", 2, 4, 5, 5), x2 = mk("2", "Y", 2, 4, 5, 5);
+fr = T.consolidate([x1, x2], [], 0, [{ home: "1", away: "2", hg: 1, ag: 1 }, { home: "2", away: "1", hg: 0, ag: 0 }, { home: "3", away: "1", hg: 0, ag: 2 }]);
+assert.deepStrictEqual(fr.map((x) => x.name), ["X", "Y"]);
 console.log("tablas.test.js: OK");
