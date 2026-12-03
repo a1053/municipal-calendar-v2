@@ -456,7 +456,11 @@
         return el("li", { class: mine ? "mu me" : "mu" },
           el("span", { class: "mu-t", text: `${nm(first)} vs ${nm(other)}` }),
           el("span", { class: "mu-p", text: `ocurre ${pct(m.p)}` }),
-          el("span", { class: "mu-w", text: `pasa ${nm(first)}: ${pct(pf)}` }));
+          el("span", { class: "mu-w", text: `pasa ${nm(first)}: ${pct(pf)}` }),
+          el("details", { class: "mu-legs" }, el("summary", { text: "Probabilidad por partido" }),
+            el("ul", { class: "legs" }, ...(m.legs || []).map((l) => el("li", { class: "leg" },
+              el("span", { class: "leg-n", text: l.n === 2 ? "Vuelta" : "Ida" }), el("span", { class: "leg-t", text: `${nm(l.home)} vs ${nm(l.away)}` }),
+              l.p ? el("span", { class: "leg-p" }, el("span", { text: `Local ${pct(l.p[0])}` }), el("span", { text: `Empate ${pct(l.p[1])}` }), el("span", { text: `Visita ${pct(l.p[2])}` })) : null)))));
       })));
     });
 
@@ -468,7 +472,7 @@
         el("thead", null, el("tr", null, el("th", { scope: "col", text: "Equipo" }), el("th", { scope: "col", text: "Semifinal" }), el("th", { scope: "col", text: "Final" }), el("th", { scope: "col", text: "Campeón" }))),
         el("tbody", null, ...teams.map((t) => el("tr", { class: t.is_municipal ? "me" : null },
           el("td", null, el("span", { class: "team" }, badge({ logo: t.logo, name: t.name }), `${t.seed}. ${t.name}`)), bar(t.p_semis), bar(t.p_final), bar(t.p_champion)))))));
-    box.append(el("p", { class: "liga-help", text: `Estimación con ${(lg.sims || 0).toLocaleString("es-GT")} simulaciones del resto de la liguilla. Cada equipo pesa según sus goles a favor y en contra de la fase regular, con ventaja de local; los partidos ya jugados cuentan con su marcador y uno en juego suma lo que falta. No considera lesiones, suspensiones ni la presión de una serie. Son probabilidades, no pronósticos.${lg.updated ? ` Calculadas ${ago(lg.updated)}.` : ""}` }));
+    box.append(el("p", { class: "liga-help", text: `Estimación con ${(lg.sims || 0).toLocaleString("es-GT")} simulaciones del resto de la liguilla. Cada equipo pesa según sus goles a favor y en contra de la fase regular y de la liguilla (un partido de liguilla pesa doble), con ventaja de local; los partidos ya jugados cuentan con su marcador y uno en juego suma lo que falta. No considera lesiones, suspensiones ni la presión de una serie. Son probabilidades, no pronósticos.${lg.updated ? ` Calculadas ${ago(lg.updated)}.` : ""}` }));
     if (window.MuniShare && me && me.p_champion != null) {
       const txt = `Liguilla ${lg.tournament}: ${me.name} tiene ${pct(me.p_final)} de llegar a la final y ${pct(me.p_champion)} de ser campeón.\n${siteUrl()}#series`;
       box.append(el("p", { class: "actions" }, waButton(txt, "Compartir por WhatsApp")));

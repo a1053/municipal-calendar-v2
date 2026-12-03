@@ -77,6 +77,14 @@ class LiguillaLiveTest(unittest.TestCase):
         live = {"home": "1", "away": "12", "hg": 2, "ag": 0, "state": "in", "minute": 85}
         self.assertGreater(L.leg_probs(m, live)[0], 95)
 
+    def test_liguilla_form_counts(self):
+        series = L.series_from_scoreboard(SB, "apertura")
+        adj = {r["team_id"]: r for r in L.with_liguilla_form(rows(), series)}
+        base = {r["team_id"]: r for r in rows()}
+        self.assertEqual(adj["5"]["gf"], base["5"]["gf"] + 2)     # Guastatoya ganó la ida 1-0
+        self.assertEqual(adj["4"]["gc"], base["4"]["gc"] + 2)
+        self.assertEqual(adj["3"]["pj"], base["3"]["pj"])         # Mixco aún no jugó
+
     def test_none_without_series(self):
         self.assertIsNone(L.build(rows(), {"events": []}, [], "apertura", "x", "x"))
 

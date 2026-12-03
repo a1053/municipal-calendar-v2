@@ -9,7 +9,7 @@ Reglas (Emisoras Unidas, Apertura 2026):
   - Final: gana el global; si sigue empatada hay tiempos extra y penales (se toma 50/50).
 Lo que no publica la liga (quién cierra en casa la final) se supone igual que en las otras series.
 
-Modelo: el de odds.py (goles a favor y en contra de la fase regular, ajustados al promedio de la liga,
+Modelo: el de odds.py (goles a favor y en contra de la fase regular más los partidos de liguilla ya jugados, que pesan doble, ajustados al promedio de la liga,
 ventaja de local, goles Poisson). Los partidos jugados cuentan tal cual; uno en juego suma lo que falta.
 """
 from __future__ import annotations
@@ -169,6 +169,24 @@ def leg_probs(m: Model, leg: dict) -> list[float] | None:
     return [round(100 * w / tot, 1), round(100 * d / tot, 1), round(100 * a / tot, 1)]
 
 
+LIGUILLA_WEIGHT = 2   # un partido de liguilla cuenta como dos de la fase regular (forma reciente y más presión)
+
+
+def with_liguilla_form(rows: list[dict], series: list[dict], weight: int = LIGUILLA_WEIGHT) -> list[dict]:
+    """Copia de la tabla con los partidos de liguilla ya jugados sumados (para medir la fuerza de cada equipo)."""
+    adj = {r["team_id"]: {**r} for r in rows}
+    for s in series:
+        for l in s["legs"]:
+            if l["state"] != "post" or l["home"] not in adj or l["away"] not in adj:
+                continue
+            for t, gf, gc in ((l["home"], l["hg"], l["ag"]), (l["away"], l["ag"], l["hg"])):
+                r = adj[t]
+                r["pj"] = (r.get("pj") or 0) + weight
+                r["gf"] = (r.get("gf") or 0) + weight * gf
+                r["gc"] = (r.get("gc") or 0) + weight * gc
+    return list(adj.values())
+
+
 def _known(series: list[dict], stage: str) -> dict:
     return {frozenset(s["ids"]): s["legs"] for s in series if s["stage"] == stage}
 
@@ -266,7 +284,8 @@ def build(rows: list[dict], scoreboard: dict | None, results: list[dict], tourna
         return None
     key = "|".join(f"{s['stage']}:{','.join(s['ids'])}:" + ",".join(f"{l['hg']}-{l['ag']}{l['state']}" for l in s["legs"]) for s in series)
     seed = int(hashlib.sha256(key.encode()).hexdigest()[:12], 16)
-    sim = simulate(rows, series, sims, seed)
+    model_rows = with_liguilla_form(rows, series)
+    sim = simulate(model_rows, series, sims, seed)
     if not sim:
         return None
     info = {r["team_id"]: r for r in rows}
@@ -278,7 +297,7 @@ def build(rows: list[dict], scoreboard: dict | None, results: list[dict], tourna
         teams[t] = {"team_id": t, "name": r["name"], "logo": r.get("logo"), "seed": r["pos"], "pts": r.get("pts"), "pj": r.get("pj"),
                     "g": r.get("g"), "e": r.get("e"), "p": r.get("p"), "gf": r.get("gf"), "gc": r.get("gc"),
                     "is_municipal": bool(r.get("is_municipal")), **stats.get(t, {}), **sim["teams"].get(t, {})}
-    pm = Model(rows, seed)
+    pm = Model(model_rows, seed)
     for s in series:
         for l in s["legs"]:
             l["p"] = leg_probs(pm, l)
@@ -300,5 +319,8 @@ def build(rows: list[dict], scoreboard: dict | None, results: list[dict], tourna
     for st, lst in sim["matchups"].items():
         for mu in lst:
             mu["h2h"] = head_to_head(results, tournament, mu["a"], mu["b"])
+            # cruce todavía sin fecha: ida en casa del peor ubicado, vuelta en casa del mejor
+            mu["legs"] = [{"n": i, "home": h, "away": v, "p": leg_probs(pm, {"home": h, "away": v, "state": "pre"})}
+                          for i, (h, v, _) in enumerate(pm.legs(mu["a"], mu["b"], []), 1)]
     return {"updated": stamp, "tournament": label, "sims": sim["sims"], "teams": teams, "series": out_series,
             "matchups": sim["matchups"]}
