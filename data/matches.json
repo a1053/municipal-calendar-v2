@@ -310,5 +310,29 @@
     "url": "https://www.espn.com.gt/futbol/partido/_/juegoId/401879619",
     "seq": 0,
     "updated": "2026-10-21T05:45:43Z"
+  },
+  "401938875": {
+    "id": "401938875",
+    "start": "2026-12-09T17:00:00Z",
+    "all_day": false,
+    "home": "Deportivo Mixco",
+    "away": "Municipal",
+    "competition": "Liga Nacional de Guatemala",
+    "venue": "Estadio Santo Domingo de Guzmán",
+    "url": "https://www.espn.com.gt/futbol/partido/_/juegoId/401938875",
+    "seq": 0,
+    "updated": "2026-12-07T19:55:23Z"
+  },
+  "401938817": {
+    "id": "401938817",
+    "start": "2026-12-13T00:00:00Z",
+    "all_day": false,
+    "home": "Municipal",
+    "away": "Deportivo Mixco",
+    "competition": "Liga Nacional de Guatemala",
+    "venue": "Estadio El Trébol",
+    "url": "https://www.espn.com.gt/futbol/partido/_/juegoId/401938817",
+    "seq": 0,
+    "updated": "2026-12-07T19:55:23Z"
   }
 }

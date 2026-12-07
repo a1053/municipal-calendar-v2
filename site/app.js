@@ -387,7 +387,7 @@
     const when = (iso) => (iso ? fmt({ weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso)) : "");
     const meId = (Object.values(T).find((t) => t.is_municipal) || {}).team_id || config.team_id;
     const me = T[meId];
-    box.append(el("p", { class: "liga-intro", text: `Así va la liguilla del ${lg.tournament}. Cada serie es ida y vuelta y la vuelta se juega en casa del mejor ubicado en la tabla. Si el global termina empatado en la ronda previa o en semifinales, avanza el mejor ubicado; en la final hay tiempos extra y penales.` }));
+    box.append(el("p", { class: "liga-intro", text: `Así va la liguilla del ${lg.tournament}. Cada serie es ida y vuelta y la vuelta se juega en casa del mejor ubicado. La barra de cada partido muestra la probabilidad de que gane el local, empaten o gane el visitante.` }));
     if (lg.stale) box.append(el("p", { class: "stale", text: "Mostrando lo último guardado. ESPN no respondió en esta actualización." }));
 
     if (me && me.p_champion != null) {
@@ -408,16 +408,16 @@
       const mu = ((lg.matchups || {})[stage] || []).find((m) => (m.a === s.a && m.b === s.b) || (m.a === s.b && m.b === s.a));
       return mu ? (mu.a === s.a ? [mu.p_a, 100 - mu.p_a] : [100 - mu.p_a, mu.p_a]) : null;
     };
+    const wdl = (pp) => pp ? el("div", { class: "wdl", role: "img", "aria-label": `Local ${pct(pp[0])}, empate ${pct(pp[1])}, visita ${pct(pp[2])}` },
+      ...[["w", pp[0]], ["d", pp[1]], ["a", pp[2]]].map(([c, v]) => el("span", { class: c, style: `flex:${Math.max(v, 4)}`, text: v >= 11 ? `${Math.round(v)}%` : "" }))) : null;
     const legLine = (l) => {
       const live = l.state === "in", done = l.state === "post";
-      const score = done || live ? `${l.hg} - ${l.ag}` : "por jugar";
-      return el("li", { class: live ? "leg live" : "leg" },
-        el("span", { class: "leg-n", text: l.n === 2 ? "Vuelta" : "Ida" }),
-        el("span", { class: "leg-t", text: `${nm(l.home)} vs ${nm(l.away)}` }),
-        el("strong", { class: "leg-s", text: live ? `${score} · en juego` : score }),
-        el("span", { class: "leg-d", text: done ? "" : `${live ? "" : when(l.date)}` }),
-        l.p ? el("span", { class: "leg-p", title: "Probabilidad de que gane el local, empaten o gane el visitante en este partido" },
-          el("span", { text: `Local ${pct(l.p[0])}` }), el("span", { text: `Empate ${pct(l.p[1])}` }), el("span", { text: `Visita ${pct(l.p[2])}` })) : null);
+      const mid = done || live ? `${l.hg} - ${l.ag}` : "vs";
+      return el("li", { class: `leg${live ? " live" : ""}${done ? " done" : ""}` },
+        el("div", { class: "leg-h" }, el("span", { class: "leg-n", text: l.n === 2 ? "Vuelta" : "Ida" }),
+          el("span", { class: "leg-d", text: live ? "En juego" : done ? "Final" : (l.date ? when(l.date) : "Fecha por confirmar") })),
+        el("div", { class: "leg-m" }, el("span", { class: "leg-t h", text: nm(l.home) }), el("strong", { class: "leg-s", text: mid }), el("span", { class: "leg-t a", text: nm(l.away) })),
+        done ? null : wdl(l.p));
     };
     const side = (id, goals, p, win) => el("div", { class: `ser-side${T[id] && T[id].is_municipal ? " me" : ""}${win ? " win" : ""}` },
       badge({ logo: T[id] && T[id].logo, name: nm(id) }),
@@ -446,34 +446,44 @@
       const proj = ((lg.matchups || {})[stage] || []).filter((m) => m.p >= 1);
       if (!list.length && !proj.length) return;
       box.append(el("h3", { class: "ser-h", text: STAGE_LABEL[stage] }));
+      // cruces ya definidos (terminó la fase anterior) pero ESPN todavía no publica sus partidos: se muestran como serie
+      const fixed = !list.length ? proj.filter((m) => m.p >= 99.5) : [];
+      if (fixed.length) {
+        const first = (m) => (T[m.a] && T[m.b] && (T[m.a].seed || 99) <= (T[m.b].seed || 99) ? [m.a, m.b, m.p_a] : [m.b, m.a, 100 - m.p_a]);
+        const cards = fixed.map((m) => { const [a, b] = first(m); return seriesCard(stage, { stage, a, b, agg: [0, 0], played: 0, total: 2, legs: (m.legs || []).map((l) => ({ ...l, state: "pre", date: "" })), h2h: m.h2h || [] }); });
+        box.append(el("p", { class: "liga-help", text: "Cruces definidos. ESPN todavía no publica las fechas; aparecerán aquí cuando las confirme." }), el("div", { class: "series" }, ...cards));
+        return;
+      }
       if (list.length) { box.append(el("div", { class: "series" }, ...list.map((x) => seriesCard(stage, x)))); return; }
-      box.append(el("p", { class: "liga-help", text: stage === "semis" ? "Se definen cuando termine la ronda previa. Estos son los cruces posibles, con la probabilidad de que ocurran y de que pase el primero que aparece." : "Estos son los finalistas posibles." }));
-      box.append(el("ul", { class: "matchups" }, ...proj.slice(0, stage === "final" ? 5 : 8).map((m) => {
+      box.append(el("p", { class: "liga-help", text: stage === "semis" ? "Se definen cuando termine la ronda previa. Estos son los cruces posibles y qué tan probable es cada uno." : "Estos son los finalistas más probables." }));
+      box.append(el("ul", { class: "matchups" }, ...proj.filter((m) => m.p >= 3).slice(0, 4).map((m) => {
         const mine = m.a === meId || m.b === meId;
         const first = m.b === meId ? m.b : m.a;
         const pf = first === m.a ? m.p_a : 100 - m.p_a;
         const other = first === m.a ? m.b : m.a;
         return el("li", { class: mine ? "mu me" : "mu" },
-          el("span", { class: "mu-t", text: `${nm(first)} vs ${nm(other)}` }),
-          el("span", { class: "mu-p", text: `ocurre ${pct(m.p)}` }),
-          el("span", { class: "mu-w", text: `pasa ${nm(first)}: ${pct(pf)}` }),
+          el("div", { class: "mu-top" },
+            el("span", { class: "mu-t" },
+              el("span", { class: "mu-tm" }, badge({ logo: T[first] && T[first].logo, name: nm(first) }), nm(first)), el("em", { text: "vs" }),
+              el("span", { class: "mu-tm" }, badge({ logo: T[other] && T[other].logo, name: nm(other) }), nm(other))),
+            el("span", { class: "mu-p", title: "Probabilidad de que se dé este cruce" }, el("strong", { text: pct(m.p) }), el("small", { text: "cruce" }))),
+          el("div", { class: "ser-bar", role: "img", "aria-label": `Pasa ${nm(first)} ${pct(pf)}, ${nm(other)} ${pct(100 - pf)}` }, el("span", { style: `width:${pf}%` })),
+          el("div", { class: "mu-w" }, el("span", { text: `${nm(first)} ${pct(pf)}` }), el("span", { text: `${nm(other)} ${pct(100 - pf)}` })),
           el("details", { class: "mu-legs" }, el("summary", { text: "Probabilidad por partido" }),
-            el("ul", { class: "legs" }, ...(m.legs || []).map((l) => el("li", { class: "leg" },
-              el("span", { class: "leg-n", text: l.n === 2 ? "Vuelta" : "Ida" }), el("span", { class: "leg-t", text: `${nm(l.home)} vs ${nm(l.away)}` }),
-              l.p ? el("span", { class: "leg-p" }, el("span", { text: `Local ${pct(l.p[0])}` }), el("span", { text: `Empate ${pct(l.p[1])}` }), el("span", { text: `Visita ${pct(l.p[2])}` })) : null)))));
+            el("ul", { class: "legs" }, ...(m.legs || []).map(legLine))));
       })));
     });
 
     // probabilidades por equipo
     const teams = Object.values(T).filter((t) => t.seed).sort((a, b) => (b.p_champion || 0) - (a.p_champion || 0) || a.seed - b.seed);
-    const bar = (n) => el("td", { class: "pbar" }, el("span", { class: "pbar-f", style: `width:${Math.min(100, n || 0)}%` }), el("span", { class: "pbar-t", text: pct(n || 0) }));
+    const bar = (n) => el("td", { class: "pc" }, el("span", { class: "pc-n", text: pct(n || 0) }), el("span", { class: "pc-track" }, el("span", { style: `width:${Math.min(100, n || 0)}%` })));
     box.append(el("h3", { class: "ser-h", text: "Probabilidades por equipo" }),
       el("div", { class: "tablewrap" }, el("table", { class: "std odds-tab" },
         el("thead", null, el("tr", null, el("th", { scope: "col", text: "Equipo" }), el("th", { scope: "col", text: "Semifinal" }), el("th", { scope: "col", text: "Final" }), el("th", { scope: "col", text: "Campeón" }))),
         el("tbody", null, ...teams.map((t) => el("tr", { class: t.is_municipal ? "me" : null },
           el("td", null, el("span", { class: "team" }, badge({ logo: t.logo, name: t.name }), `${t.seed}. ${t.name}`)), bar(t.p_semis), bar(t.p_final), bar(t.p_champion)))))));
     box.append(el("details", { class: "ser-more method" }, el("summary", { text: "Cómo se calculan las probabilidades" }),
-      el("p", { class: "liga-help", text: `Se simulan ${(lg.sims || 0).toLocaleString("es-GT")} veces los partidos que faltan. Cada partido se sortea con los goles esperados de cada equipo, que salen de lo que anota y recibe de local y de visita en la fase regular y en la liguilla: los partidos recientes pesan más y uno de liguilla pesa el doble. En la vuelta se toma en cuenta cómo terminó la ida (el que va abajo ataca más y el que va arriba se cuida un poco). Los partidos ya jugados cuentan con su marcador y uno en juego suma lo que falta. Se recalcula en cada actualización del sitio con cada resultado nuevo. No considera lesiones, suspensiones ni la presión de una serie. Son probabilidades, no pronósticos.${lg.updated ? ` Calculadas ${ago(lg.updated)}.` : ""}` })));
+      el("p", { class: "liga-help", text: `Reglas: en la ronda previa y en semifinales pasa el mejor global y, si empatan, el mejor ubicado en la tabla; en la final hay tiempos extra y penales. Se simulan ${(lg.sims || 0).toLocaleString("es-GT")} veces los partidos que faltan. Cada partido se sortea con los goles esperados de cada equipo, que salen de lo que anota y recibe de local y de visita en la fase regular y en la liguilla: los partidos recientes pesan más y uno de liguilla pesa el doble. En la vuelta se toma en cuenta cómo terminó la ida (el que va abajo ataca más y el que va arriba se cuida un poco). Los partidos ya jugados cuentan con su marcador y uno en juego suma lo que falta. Se recalcula en cada actualización del sitio con cada resultado nuevo. No considera lesiones, suspensiones ni la presión de una serie. Son probabilidades, no pronósticos.${lg.updated ? ` Calculadas ${ago(lg.updated)}.` : ""}` })));
     if (window.MuniShare && me && me.p_champion != null) {
       const txt = `Liguilla ${lg.tournament}: ${me.name} tiene ${pct(me.p_final)} de llegar a la final y ${pct(me.p_champion)} de ser campeón.\n${siteUrl()}#series`;
       box.append(el("p", { class: "actions" }, waButton(txt, "Compartir por WhatsApp")));
