@@ -15,10 +15,11 @@ jobs:
           import json, urllib.request, sys
           sys.path.insert(0, "scripts")
           import league_results as lr
+          import collections
           url = "https://site.api.espn.com/apis/site/v2/sports/soccer/gua.1/scoreboard?dates=2026&limit=500"
           obj = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60))
-          obj["events"] = [e for e in obj["events"] if e["date"][:10] >= "2026-11-29"]
-          print("RAWEV:" + json.dumps(obj["events"], ensure_ascii=False, separators=(",", ":")))
-          import collections
-          o2 = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60))
-          print("SLUGS:" + json.dumps(collections.Counter(e.get("season", {}).get("slug") for e in o2["events"])))
+          print("SLUGS:" + json.dumps(collections.Counter(e.get("season", {}).get("slug") for e in obj["events"])))
+          for e in obj["events"]:
+              if e["date"][:10] >= "2026-12-01":
+                  c = e["competitions"][0]
+                  print("EV", e["date"], e.get("season", {}).get("slug"), [(x["homeAway"], x["team"]["id"], x["team"].get("displayName"), x.get("score")) for x in c["competitors"]], c["status"]["type"]["state"], c.get("notes"), c.get("leg"))
