@@ -240,6 +240,10 @@ def build_liguilla(standings: dict, league: dict, now: datetime, stamp: str, pre
         board = _get_json(SCOREBOARD_URL.split("?")[0].format(slug=LEAGUE_SLUG) + f"?dates={now.year}&limit=500") or {}
         out = liguilla_live.build(rows, board, league.get("matches") or [], tournament,
                                   f"{tournament.capitalize()} {now.year}", stamp)
+        found = {}
+        for s_ in (out or {}).get("series", []):
+            found[s_["stage"]] = found.get(s_["stage"], 0) + 1
+        print(f"Liguilla: series publicadas por ESPN {found or 'ninguna'}; eventos leídos {len(board.get('events', []))}")
     except Exception as exc:  # noqa: BLE001
         print(f"Aviso: liguilla no disponible ({type(exc).__name__}: {exc})")
         old = _previous(prev_dir, "liguilla.json")
