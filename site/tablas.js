@@ -34,6 +34,13 @@
     });
     add(apertura); add(clausura);
     const rows = [...map.values()].map((r) => ({ ...r, dg: r.gf - r.gc }));
+    // Mientras no haya Clausura la acumulada es el Apertura: se respeta el orden oficial de la liga (ESPN y Liga Bantrab).
+    if (!(clausura && clausura.length) && apertura && apertura.length) {
+      const order = new Map(apertura.map((r, i) => [r.team_id || r.name, i]));
+      rows.sort((a, b) => order.get(a.team_id || a.name) - order.get(b.team_id || b.name));
+      rows.forEach((r, i) => { r.pos = i + 1; r.relegation = i >= rows.length - n; r.tied = false; });
+      return rows;
+    }
     const base = (a, b) => b.dg - a.dg || b.gf - a.gf;
     rows.sort((a, b) => b.pts - a.pts || base(a, b) || a.name.localeCompare(b.name));
     const full = Array.isArray(results) && results.length > 0;
