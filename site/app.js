@@ -362,7 +362,7 @@
       const n = T.RELEGATED;
       box.append(stdTable(sel.acumulada, sel.clausuraStarted ? "Acumulada 2026-27 · Apertura + Clausura" : "Acumulada · por ahora solo cuenta el Apertura", (r) => (r.relegation ? " z-down" : ""), " acum"));
       legend.push(["down", `Los ${n} últimos descienden`]);
-      box.append(el("p", { class: "meta", text: "Suma los puntos de los dos torneos de la temporada. Desempate: enfrentamientos directos, diferencia de goles, goles a favor y goles de visitante." + (sel.fullTiebreak ? "" : " Aún no hay resultados de toda la liga: se usan solo diferencia y goles a favor, y el orden entre empatados puede cambiar.") }));
+      box.append(el("p", { class: "meta", text: "La acumulada suma los puntos del Apertura y del Clausura. Si hay empate en puntos se ordena por diferencia de goles y goles a favor; en un empate real manda el orden que publique la liga." }));
     }
     if (legend.length) box.append(el("p", { class: "legend" }, ...legend.map(([c, t]) => el("span", { class: `lg ${c}`, text: t }))));
     if (window.MuniShare && shareRows && shareRows.length) {

@@ -1,13 +1,9 @@
 /* Tablas por torneo: Apertura, Clausura y Acumulada (Apertura + Clausura de la misma temporada).
  * Funciones puras (sin DOM) probadas con Node: tests/tablas.test.js
  *
- * Reglamento (AGN, Fútbol Centroamérica): la acumulada suma los puntos de ambos torneos y los dos
- * equipos con menos puntos acumulados descienden. Desempate (dato de Jorge), en este orden:
- *  1) puntos en los enfrentamientos directos entre los empatados, 2) diferencia de goles,
- *  3) goles a favor, 4) goles de visitante.
- * Con los resultados de la liga (`results`) se aplican los cuatro; sin ellos solo 2 y 3 y las filas
- * empatadas en puntos quedan con `tied: true` para avisar que ese orden puede cambiar.
- * Los criterios 2 y 3 usan las tablas de ESPN (en el Apertura ESPN y el marcador de dos equipos no coinciden).
+ * Las tablas de Apertura y Clausura son las oficiales (ESPN y Liga Bantrab). La acumulada es la suma de
+ * ambas: puntos, y a igualdad de puntos diferencia de goles y goles a favor. Los dos últimos descienden.
+ * Ese desempate es solo una aproximación; si hay empate real en puntos, manda el orden que publique la liga.
  */
 (function (root) {
   "use strict";
@@ -86,7 +82,7 @@
     let apertura = arch || (k !== "clausura" ? liveRows : null);
     const clausura = k === "clausura" && liveRows && liveRows.some((r) => (r.pj || 0) > 0) ? liveRows : null;
     if (k === "apertura" && liveRows && !arch) apertura = liveRows;
-    return { apertura, clausura, acumulada: apertura || clausura ? consolidate(apertura, clausura, null, results, !clausura) : null, fullTiebreak: Array.isArray(results) && results.length > 0, clausuraStarted: !!clausura };
+    return { apertura, clausura, acumulada: apertura || clausura ? consolidate(apertura, clausura, null, null, !clausura) : null, fullTiebreak: false, clausuraStarted: !!clausura };
   }
 
   const api = { DESEMPATE_CONFIRMADO, RELEGATED, kind, consolidate, resolve };
