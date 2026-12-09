@@ -40,4 +40,19 @@ assert.deepStrictEqual(fr.map((x) => x.name), ["A", "B"]); assert.ok(fr[0].tied)
 const x1 = mk("1", "X", 2, 4, 5, 5), x2 = mk("2", "Y", 2, 4, 5, 5);
 fr = T.consolidate([x1, x2], [], 0, [{ home: "1", away: "2", hg: 1, ag: 1 }, { home: "2", away: "1", hg: 0, ag: 0 }, { home: "3", away: "1", hg: 0, ag: 2 }]);
 assert.deepStrictEqual(fr.map((x) => x.name), ["X", "Y"]);
+// orderByRules: tres empatados en puntos; ESPN los ordena por DG, el reglamento por enfrentamientos directos
+{
+  const e = (id, name, dg, gf) => ({ team_id: id, name, pts: 29, dg, gf, gc: gf - dg, pj: 22 });
+  const rows3 = [e("C", "Coban", -2, 29), e("M", "Comu", -3, 29), e("Q", "Marq", -8, 20)];
+  const res3 = [
+    { t: "apertura", home: "Q", away: "C", hg: 2, ag: 1 }, { t: "apertura", home: "M", away: "Q", hg: 0, ag: 2 },
+    { t: "apertura", home: "C", away: "M", hg: 2, ag: 2 }, { t: "apertura", home: "C", away: "Q", hg: 3, ag: 1 },
+    { t: "apertura", home: "Q", away: "M", hg: 0, ag: 2 }, { t: "apertura", home: "M", away: "C", hg: 2, ag: 0 }];
+  const o = T.orderByRules(rows3, res3);
+  assert.deepStrictEqual(o.map((x) => x.name), ["Comu", "Marq", "Coban"]);
+  assert.deepStrictEqual(o.map((x) => x.pos), [1, 2, 3]);
+  assert.strictEqual(T.orderByRules(rows3, []), rows3);          // sin resultados no cambia nada
+  const sel = T.resolve({ name: "Torneo Apertura", rows: rows3 }, { rows: rows3 }, res3);
+  assert.deepStrictEqual(sel.apertura.map((x) => x.name), ["Comu", "Marq", "Coban"]);
+}
 console.log("tablas.test.js: OK");

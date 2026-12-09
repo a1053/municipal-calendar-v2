@@ -71,6 +71,21 @@
       || away.get(b.team_id) - away.get(a.team_id) || a.name.localeCompare(b.name));
   }
 
+  /** Reordena una tabla de un torneo con el reglamento (ESPN desempata por diferencia de goles, sin mirar
+   *  los enfrentamientos directos). `results` = partidos del torneo; sin ellos se deja el orden de ESPN. */
+  function orderByRules(rows, results) {
+    if (!rows || !rows.length || !Array.isArray(results) || !results.length) return rows;
+    const sorted = rows.slice().sort((a, b) => b.pts - a.pts);   // estable: respeta el orden de ESPN dentro del empate
+    const out = [];
+    for (let i = 0; i < sorted.length;) {
+      let j = i + 1;
+      while (j < sorted.length && sorted[j].pts === sorted[i].pts) j++;
+      out.push(...breakTies(sorted.slice(i, j), results));
+      i = j;
+    }
+    return out.map((r, i) => ({ ...r, pos: i + 1 }));
+  }
+
   /** Decide qué tablas hay: live = grupo principal de ESPN, archive = Apertura final guardada. */
   function resolve(liveGroup, archive, results) {
     const k = liveGroup ? kind(liveGroup.name) : null;
@@ -79,10 +94,13 @@
     let apertura = arch || (k !== "clausura" ? liveRows : null);
     const clausura = k === "clausura" && liveRows && liveRows.some((r) => (r.pj || 0) > 0) ? liveRows : null;
     if (k === "apertura" && liveRows && !arch) apertura = liveRows;
-    return { apertura, clausura, acumulada: apertura || clausura ? consolidate(apertura, clausura, null, results) : null, fullTiebreak: Array.isArray(results) && results.length > 0, clausuraStarted: !!clausura };
+    const by = (t) => (Array.isArray(results) ? results.filter((m) => m.t === t) : []);
+    apertura = orderByRules(apertura, by("apertura"));
+    const clausuraOrd = orderByRules(clausura, by("clausura"));
+    return { apertura, clausura: clausuraOrd, acumulada: apertura || clausura ? consolidate(apertura, clausuraOrd, null, results) : null, fullTiebreak: Array.isArray(results) && results.length > 0, clausuraStarted: !!clausuraOrd };
   }
 
-  const api = { DESEMPATE_CONFIRMADO, RELEGATED, kind, consolidate, resolve };
+  const api = { DESEMPATE_CONFIRMADO, RELEGATED, kind, consolidate, orderByRules, resolve };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MuniTablas = api;
 })(typeof window !== "undefined" ? window : globalThis);
