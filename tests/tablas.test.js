@@ -45,7 +45,7 @@ assert.deepStrictEqual(fr.map((x) => x.name), ["X", "Y"]);
   const e = (id, name, dg) => ({ team_id: id, name, pts: 29, dg, gf: 29, gc: 29 - dg, pj: 22 });
   const ap3 = [e("C", "Coban", -2), e("M", "Comu", -3), e("Q", "Marq", -8)];
   const res = [{ t: "apertura", home: "Q", away: "C", hg: 2, ag: 1 }, { t: "apertura", home: "M", away: "Q", hg: 0, ag: 2 }];
-  assert.deepStrictEqual(T.consolidate(ap3, null, 1, res).map((x) => x.name), ["Coban", "Comu", "Marq"]);
+  assert.deepStrictEqual(T.consolidate(ap3, null, 1, res, true).map((x) => x.name), ["Coban", "Comu", "Marq"]);
   assert.deepStrictEqual(T.resolve({ name: "Torneo Apertura", rows: ap3 }, { rows: ap3 }, res).acumulada.map((x) => x.name), ["Coban", "Comu", "Marq"]);
 }
 console.log("tablas.test.js: OK");

@@ -22,7 +22,7 @@
   }
 
   /** Suma las dos tablas por equipo y ordena. Devuelve filas con pos y relegation. */
-  function consolidate(apertura, clausura, relegated, results) {
+  function consolidate(apertura, clausura, relegated, results, keepOrder) {
     const n = relegated == null ? RELEGATED : relegated;
     const map = new Map();
     const add = (rows) => (rows || []).forEach((r) => {
@@ -35,7 +35,7 @@
     add(apertura); add(clausura);
     const rows = [...map.values()].map((r) => ({ ...r, dg: r.gf - r.gc }));
     // Mientras no haya Clausura la acumulada es el Apertura: se respeta el orden oficial de la liga (ESPN y Liga Bantrab).
-    if (!(clausura && clausura.length) && apertura && apertura.length) {
+    if (keepOrder && apertura && apertura.length) {
       const order = new Map(apertura.map((r, i) => [r.team_id || r.name, i]));
       rows.sort((a, b) => order.get(a.team_id || a.name) - order.get(b.team_id || b.name));
       rows.forEach((r, i) => { r.pos = i + 1; r.relegation = i >= rows.length - n; r.tied = false; });
@@ -86,7 +86,7 @@
     let apertura = arch || (k !== "clausura" ? liveRows : null);
     const clausura = k === "clausura" && liveRows && liveRows.some((r) => (r.pj || 0) > 0) ? liveRows : null;
     if (k === "apertura" && liveRows && !arch) apertura = liveRows;
-    return { apertura, clausura, acumulada: apertura || clausura ? consolidate(apertura, clausura, null, results) : null, fullTiebreak: Array.isArray(results) && results.length > 0, clausuraStarted: !!clausura };
+    return { apertura, clausura, acumulada: apertura || clausura ? consolidate(apertura, clausura, null, results, !clausura) : null, fullTiebreak: Array.isArray(results) && results.length > 0, clausuraStarted: !!clausura };
   }
 
   const api = { DESEMPATE_CONFIRMADO, RELEGATED, kind, consolidate, resolve };
