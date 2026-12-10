@@ -40,4 +40,12 @@ assert.deepStrictEqual(fr.map((x) => x.name), ["A", "B"]); assert.ok(fr[0].tied)
 const x1 = mk("1", "X", 2, 4, 5, 5), x2 = mk("2", "Y", 2, 4, 5, 5);
 fr = T.consolidate([x1, x2], [], 0, [{ home: "1", away: "2", hg: 1, ag: 1 }, { home: "2", away: "1", hg: 0, ag: 0 }, { home: "3", away: "1", hg: 0, ag: 2 }]);
 assert.deepStrictEqual(fr.map((x) => x.name), ["X", "Y"]);
+// sin Clausura, la acumulada conserva el orden oficial del Apertura aunque haya empates en puntos
+{
+  const e = (id, name, dg) => ({ team_id: id, name, pts: 29, dg, gf: 29, gc: 29 - dg, pj: 22 });
+  const ap3 = [e("C", "Coban", -2), e("M", "Comu", -3), e("Q", "Marq", -8)];
+  const res = [{ t: "apertura", home: "Q", away: "C", hg: 2, ag: 1 }, { t: "apertura", home: "M", away: "Q", hg: 0, ag: 2 }];
+  assert.deepStrictEqual(T.consolidate(ap3, null, 1, res, true).map((x) => x.name), ["Coban", "Comu", "Marq"]);
+  assert.deepStrictEqual(T.resolve({ name: "Torneo Apertura", rows: ap3 }, { rows: ap3 }, res).acumulada.map((x) => x.name), ["Coban", "Comu", "Marq"]);
+}
 console.log("tablas.test.js: OK");
