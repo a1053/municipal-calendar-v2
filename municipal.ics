@@ -541,4 +541,42 @@ DESCRIPTION:Municipal vs Deportivo Mixco
 TRIGGER:-PT1H
 END:VALARM
 END:VEVENT
+BEGIN:VEVENT
+UID:espn-401942454@municipal-calendar
+DTSTAMP:20261214T142149Z
+SEQUENCE:0
+DTSTART:20261217T210000Z
+DTEND:20261217T230000Z
+SUMMARY:Xelajú MC vs Municipal
+LOCATION:Estadio Mario Camposeco
+DESCRIPTION:Competencia: Liga Nacional de Guatemala\nDetalle del partido: h
+ ttps://www.espn.com.gt/futbol/partido/_/juegoId/401942454\nFuente: ESPN
+URL:https://www.espn.com.gt/futbol/partido/_/juegoId/401942454
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Xelajú MC vs Municipal
+TRIGGER:-PT1H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:espn-401942453@municipal-calendar
+DTSTAMP:20261214T142149Z
+SEQUENCE:0
+DTSTART:20261221T000000Z
+DTEND:20261221T020000Z
+SUMMARY:Municipal vs Xelajú MC
+LOCATION:Estadio El Trébol
+DESCRIPTION:Competencia: Liga Nacional de Guatemala\nDetalle del partido: h
+ ttps://www.espn.com.gt/futbol/partido/_/juegoId/401942453\nFuente: ESPN
+URL:https://www.espn.com.gt/futbol/partido/_/juegoId/401942453
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Municipal vs Xelajú MC
+TRIGGER:-PT1H
+END:VALARM
+END:VEVENT
 END:VCALENDAR

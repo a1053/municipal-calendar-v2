@@ -334,5 +334,29 @@
     "url": "https://www.espn.com.gt/futbol/partido/_/juegoId/401938817",
     "seq": 0,
     "updated": "2026-12-07T19:55:23Z"
+  },
+  "401942454": {
+    "id": "401942454",
+    "start": "2026-12-17T21:00:00Z",
+    "all_day": false,
+    "home": "Xelajú MC",
+    "away": "Municipal",
+    "competition": "Liga Nacional de Guatemala",
+    "venue": "Estadio Mario Camposeco",
+    "url": "https://www.espn.com.gt/futbol/partido/_/juegoId/401942454",
+    "seq": 0,
+    "updated": "2026-12-14T14:21:49Z"
+  },
+  "401942453": {
+    "id": "401942453",
+    "start": "2026-12-21T00:00:00Z",
+    "all_day": false,
+    "home": "Municipal",
+    "away": "Xelajú MC",
+    "competition": "Liga Nacional de Guatemala",
+    "venue": "Estadio El Trébol",
+    "url": "https://www.espn.com.gt/futbol/partido/_/juegoId/401942453",
+    "seq": 0,
+    "updated": "2026-12-14T14:21:49Z"
   }
 }
